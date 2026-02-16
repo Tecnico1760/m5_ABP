@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestor de Reclamos - Seguros Generales</title>
+  <style>
+    /* Estilos */
+    :root {
+      --primary: #2a5298;
+      --secondary: #1e3c72;
+      --success: #28a745;
+      --warning: #fd7e14;
+      --danger: #dc3545;
+      --bg-gradient: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      --white: #ffffff;
+      --gray-light: #f8f9fa;
+      --gray-border: #e1e5e9;
+      --shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body { 
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+      max-width: 1000px; margin: 0 auto; padding: 20px; 
+      background: var(--bg-gradient);
+      color: #333;
+      min-height: 100vh;
+    }
+
+    /* ENCABEZADO */
+    .header { text-align: center; color: white; margin-bottom: 30px; }
+    .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+
+    /* CONTENEDORES PRINCIPALES */
+    .card { 
+      background: var(--white); 
+      padding: 25px; 
+      border-radius: 12px; 
+      box-shadow: var(--shadow); 
+      margin-bottom: 25px;
+    }
+
+    /* FORMULARIO */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 15px; align-items: end; }
+    .form-group { display: flex; flex-direction: column; }
+    label { font-weight: 600; margin-bottom: 8px; color: #555; }
+    
+    input, textarea { 
+      padding: 12px; border: 2px solid var(--gray-border); border-radius: 8px; 
+      font-size: 16px; transition: border-color 0.3s;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    button { 
+      background: linear-gradient(135deg, #28a745, #20c997); 
+      color: white; border: none; padding: 12px 24px; 
+      border-radius: 8px; font-size: 16px; font-weight: 600; 
+      cursor: pointer; transition: transform 0.2s, opacity 0.2s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-2px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* EJECUTIVOS */
+    .ejecutivos-grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); 
+      gap: 15px; 
+      margin-top: 15px;
+    }
+    .ejecutivo-item { 
+      border: 2px solid var(--gray-border); padding: 15px; border-radius: 10px; cursor: pointer; transition: 0.3s;
+    }
+    .ejecutivo-item:hover { border-color: var(--primary); background: #f0f4f8; }
+    .ejecutivo-item.selected { border-color: var(--success); background: #e8f5e9; }
+    .ejecutivo-item h4 { color: var(--primary); margin-bottom: 5px; }
+
+    /* LISTA DE RECLAMOS */
+    .status-info { display: flex; justify-content: space-between; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 15px; }
+    
+    .reclamo-card { 
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 6px solid #ccc;
+      background: var(--white); transition: 0.3s;
+    }
+    .reclamo-card:hover { transform: scale(1.01); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+    /* Colores por estado */
+    .estado-pendiente { border-left-color: var(--warning); background: #fff8f0; }
+    .estado-procesando { border-left-color: var(--primary); background: #f0f7ff; }
+    .estado-resuelto { border-left-color: var(--success); background: #f1fef1; }
+
+    .reclamo-info h4 { font-size: 1.1rem; margin-bottom: 5px; }
+    .reclamo-meta { font-size: 0.9rem; color: #666; line-height: 1.4; }
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold; background: #eee; }
+
+    .actions { display: flex; gap: 8px; }
+    .btn-sm { padding: 6px 12px; font-size: 14px; }
+    .bg-orange { background: var(--warning); }
+    .bg-green { background: var(--success); }
+    .bg-red { background: var(--danger); }
+
+    /* NOTIFICACIONES */
+    .notif {
+      position: fixed; bottom: 20px; right: 20px; padding: 15px 25px;
+      color: white; border-radius: 8px; transform: translateY(100px); transition: 0.4s; z-index: 100;
+    }
+    .notif.show { transform: translateY(0); }
+
+    /* CARGA */
+    .is-loading { pointer-events: none; opacity: 0.6; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <h1>Seguros Generales</h1>
+    <p>Portal de Gestión de Reclamos </p>
+  </header>
+
+  <!-- FORMULARIO DE RECLAMO -->
+  <section class="card">
+    <h3>Nuevo Reclamo</h3>
+    <p><small>Seleccione primero un ejecutivo y un supervisor abajo.</small></p>
+    <form id="formReclamo" class="form-grid" style="margin-top: 15px;">
+      <div class="form-group">
+        <label for="desc">Descripción del siniestro:</label>
+        <textarea id="desc" rows="3" placeholder="Detalle de Reclamo" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Fecha estimada de resolución:</label>
+        <input type="text" id="viewDeadline" value="Automático (5 días)" readonly>
+      </div>
+      <div class="form-group">
+        <button type="submit" id="btnSubmit">Crear Reclamo</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SECCIÓN EJECUTIVOS -->
+  <section class="card">
+    <h3>Ejecutivos y Supervisores</h3>
+    <p><small>Haga clic en uno para ser Ejecutivo y en otro para ser Supervisor.</small></p>
+    <div id="listaEjecutivos" class="ejecutivos-grid">
+      <!-- Se llena con JS -->
+      <p>Cargando personal...</p>
+    </div>
+  </section>
+
+  <!-- LISTADO DE RECLAMOS -->
+  <section class="card">
+    <div class="status-info">
+      <span>Total: <strong id="totalCount">0</strong></span>
+      <span>Vencidos: <strong id="overdueCount" style="color: var(--danger);">0</strong></span>
+    </div>
+    <h2>Historial de Reclamos</h2>
+    <div id="listaReclamos" style="margin-top: 20px;">
+      <!-- Se llena con JS -->
+      <p style="color: #888;">No hay reclamos registrados.</p>
+    </div>
+  </section>
+
+  <div id="toast" class="notif bg-green"></div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
